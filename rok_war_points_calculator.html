@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rise of Kingdoms Action Points Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #15100b;
+      --stone: #231b14;
+      --stone-2: #2f261c;
+      --parchment: #f2dfb2;
+      --text: #fff7df;
+      --muted: #cdbb95;
+      --heading: #d8a83f;
+      --war: #d63a2f;
+      --time: #3b82f6;
+      --result: #f0b84a;
+      --line: #604929;
+      --focus: #e7bd64;
+      --shadow: rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(120deg, rgba(214, 58, 47, 0.12), transparent 36%),
+        linear-gradient(245deg, rgba(216, 168, 63, 0.15), transparent 42%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 10px),
+        linear-gradient(135deg, #0f0b08 0%, var(--bg) 48%, #25180e 100%);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      gap: 22px;
+      align-items: center;
+      min-height: 250px;
+      margin-bottom: 18px;
+      padding: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(216, 168, 63, 0.55);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(18, 12, 7, 0.94) 0%, rgba(35, 27, 20, 0.9) 58%, rgba(56, 38, 20, 0.82) 100%),
+        url("assets/officer-rabe3.jpeg") right center / contain no-repeat;
+      box-shadow: 0 22px 55px var(--shadow);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 34%),
+        linear-gradient(90deg, transparent, rgba(216, 168, 63, 0.11));
+    }
+
+    .hero-content,
+    .officer-card {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--result);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--heading);
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 740px;
+      font-size: 16px;
+    }
+
+    .language-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .officer-card {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(15, 11, 8, 0.72);
+      border: 1px solid rgba(216, 168, 63, 0.58);
+      border-radius: 8px;
+    }
+
+    .officer-card img {
+      width: 132px;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid var(--heading);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .officer-label {
+      display: grid;
+      gap: 1px;
+      text-align: center;
+    }
+
+    .officer-label small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .officer-label strong {
+      color: var(--parchment);
+      font-size: 20px;
+      letter-spacing: 0.02em;
+    }
+
+    .officer-meta {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid rgba(216, 168, 63, 0.3);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(320px, 1.05fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 34%),
+        rgba(35, 27, 20, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 18px 50px var(--shadow);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--heading);
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #120d09;
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--focus);
+      box-shadow: 0 0 0 3px rgba(216, 168, 63, 0.18);
+    }
+
+    .language-row select {
+      width: auto;
+      min-width: 150px;
+      padding: 8px 10px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background:
+        linear-gradient(180deg, rgba(216, 168, 63, 0.08), transparent 52%),
+        var(--stone-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 116px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .metric span {
+      display: block;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .war {
+      color: var(--war);
+    }
+
+    .time {
+      color: #60a5fa;
+    }
+
+    .result {
+      color: var(--result);
+    }
+
+    .summary {
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      color: var(--muted);
+    }
+
+    .summary b {
+      color: var(--text);
+    }
+
+    .reward-box {
+      margin-top: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .reward-item {
+      border: 1px solid rgba(216, 168, 63, 0.34);
+      border-radius: 8px;
+      background: rgba(18, 13, 9, 0.42);
+      padding: 12px;
+    }
+
+    .reward-item strong {
+      display: block;
+      color: var(--result);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .reward-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .message-box {
+      margin-top: 18px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 330px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #120d09;
+      color: var(--text);
+      padding: 14px;
+      font: 14px Consolas, "Courier New", monospace;
+      line-height: 1.45;
+    }
+
+    button {
+      margin-top: 10px;
+      width: 100%;
+      border: 0;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #f3c766, #c98d25);
+      color: #1a1007;
+      padding: 12px 14px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .status {
+      min-height: 22px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 820px) {
+      main {
+        width: min(100% - 20px, 680px);
+        padding: 20px 0;
+      }
+
+      .layout,
+      .results,
+      .reward-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        background:
+          linear-gradient(180deg, rgba(18, 12, 7, 0.95) 0%, rgba(35, 27, 20, 0.88) 100%),
+          url("assets/officer-rabe3.jpeg") center top / cover no-repeat;
+      }
+
+      .officer-card {
+        justify-self: start;
+        grid-template-columns: 78px 1fr;
+        align-items: center;
+        width: 100%;
+      }
+
+      .officer-card img {
+        width: 78px;
+      }
+
+      .officer-label {
+        text-align: left;
+      }
+
+      .officer-meta {
+        grid-column: 1 / -1;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-content">
+        <p class="eyebrow" data-i18n="eyebrow">Rise of Kingdoms Field Tool</p>
+        <h1 id="page-title" data-i18n="title">Action Points Calculator</h1>
+        <p class="subtitle" data-i18n="subtitle">Plan Barbarian Fort rallies by account recharge speed, Action Points capacity, fort cost, and march timing.</p>
+        <label class="language-row">
+          <span data-i18n="language">Language</span>
+          <select id="languageSelect">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="tr">Türkçe</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="ms">Bahasa Melayu</option>
+            <option value="vi">Tiếng Việt</option>
+            <option value="th">ไทย</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="it">Italiano</option>
+            <option value="pl">Polski</option>
+          </select>
+        </label>
+      </div>
+      <aside class="officer-card" aria-label="Creator officer">
+        <img src="assets/officer-rabe3.jpeg" alt="Officer rabe3 portrait">
+        <span class="officer-label">
+          <small data-i18n="createdBy">Created by Officer</small>
+          <strong>řặßě3</strong>
+        </span>
+        <span class="officer-meta">
+          <span>Kingdom 3455</span>
+          <span>Governor ID 61424748</span>
+        </span>
+      </aside>
+    </section>
+
+    <section class="layout">
+      <div class="panel">
+        <h2 data-i18n="apCalculator">AP Fort Calculator</h2>
+        <div class="form-grid">
+          <label>
+            <span data-i18n="secondsPerPoint">Seconds per 1 Action Point</span>
+            <input id="secondsPerPoint" type="number" min="0" step="1" value="0">
+            <span class="hint" data-i18n="secondsHint">Example: 24 seconds = +1 Action Point every 24 seconds.</span>
+          </label>
+
+          <label>
+            <span data-i18n="maxAp">Maximum Action Points</span>
+            <input id="maxWarPoints" type="number" min="0" step="1" value="0">
+            <span class="hint" data-i18n="maxApHint">Your account's Action Points storage limit.</span>
+          </label>
+
+          <label>
+            <span data-i18n="fortCost">Action Points Cost per Fort</span>
+            <input id="fortCost" type="number" min="0" step="1" value="0">
+          </label>
+
+          <label>
+            <span data-i18n="minutesPerFort">Minutes per Fort</span>
+            <input id="minutesPerFort" type="number" min="0" step="0.1" value="0">
+            <span class="hint" data-i18n="minutesHint">Use 6.5 if each fort takes around 6-7 minutes.</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="apResults">AP Results</h2>
+        <div class="results" aria-live="polite">
+          <div class="metric">
+            <strong data-i18n="apPerDay">Action Points per day</strong>
+            <span id="pointsPerDay" class="war">0</span>
+          </div>
+          <div class="metric">
+            <strong data-i18n="fortsPerDay">Forts per day</strong>
+            <span id="fortsPerDay" class="result">0</span>
+          </div>
+          <div class="metric">
+            <strong data-i18n="fillTime">Time to fill limit</strong>
+            <span id="fillTime" class="time">0h</span>
+          </div>
+          <div class="metric">
+            <strong data-i18n="fortsFromMax">Full forts from max</strong>
+            <span id="fortsFromMax" class="result">0</span>
+          </div>
+        </div>
+        <p id="summary" class="summary"></p>
+        <div class="reward-box">
+          <h2 data-i18n="guaranteedRewards">Guaranteed Rewards</h2>
+          <div class="reward-grid">
+            <div class="reward-item">
+              <strong data-i18n="dailyChests">Daily Level 2 Resource Chests</strong>
+              <span id="dailyChests">0</span>
+            </div>
+            <div class="reward-item">
+              <strong data-i18n="dailySpeedups">Daily Speedups</strong>
+              <span id="dailySpeedups">0</span>
+            </div>
+            <div class="reward-item">
+              <strong data-i18n="maxChests">From Max Level 2 Resource Chests</strong>
+              <span id="maxChests">0</span>
+            </div>
+            <div class="reward-item">
+              <strong data-i18n="maxSpeedups">From Max Speedups</strong>
+              <span id="maxSpeedups">0</span>
+            </div>
+            <div class="reward-item">
+              <strong data-i18n="dailyResources">Daily Balanced Resource Estimate</strong>
+              <span id="dailyResources">0</span>
+            </div>
+            <div class="reward-item">
+              <strong data-i18n="maxResources">From Max Balanced Resource Estimate</strong>
+              <span id="maxResources">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel message-box">
+      <h2 data-i18n="completedCalculator">Completed Forts Calculator</h2>
+      <div class="form-grid">
+        <label>
+          <span data-i18n="completedForts">Forts Completed</span>
+          <input id="completedForts" type="number" min="0" step="1" value="0">
+          <span class="hint" data-i18n="completedHint">Enter how many forts a member completed. Minimum daily requirement is 15 forts.</span>
+        </label>
+      </div>
+      <div class="reward-box">
+        <div class="reward-grid">
+          <div class="reward-item">
+            <strong data-i18n="requirementStatus">Requirement Status</strong>
+            <span id="requirementStatus">0 / 15 forts</span>
+          </div>
+          <div class="reward-item">
+            <strong data-i18n="apUsed">Action Points Used</strong>
+            <span id="completedActionPoints">0</span>
+          </div>
+          <div class="reward-item">
+            <strong data-i18n="expectedRewards">Expected Rewards</strong>
+            <span id="completedRewards">0</span>
+          </div>
+          <div class="reward-item">
+            <strong data-i18n="balancedResources">Balanced Resource Estimate</strong>
+            <span id="completedResources">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const fields = {
+      languageSelect: document.getElementById("languageSelect"),
+      secondsPerPoint: document.getElementById("secondsPerPoint"),
+      maxWarPoints: document.getElementById("maxWarPoints"),
+      fortCost: document.getElementById("fortCost"),
+      minutesPerFort: document.getElementById("minutesPerFort"),
+      completedForts: document.getElementById("completedForts")
+    };
+
+    const output = {
+      pointsPerDay: document.getElementById("pointsPerDay"),
+      fortsPerDay: document.getElementById("fortsPerDay"),
+      fillTime: document.getElementById("fillTime"),
+      fortsFromMax: document.getElementById("fortsFromMax"),
+      summary: document.getElementById("summary"),
+      dailyChests: document.getElementById("dailyChests"),
+      dailySpeedups: document.getElementById("dailySpeedups"),
+      maxChests: document.getElementById("maxChests"),
+      maxSpeedups: document.getElementById("maxSpeedups"),
+      dailyResources: document.getElementById("dailyResources"),
+      maxResources: document.getElementById("maxResources"),
+      requirementStatus: document.getElementById("requirementStatus"),
+      completedActionPoints: document.getElementById("completedActionPoints"),
+      completedRewards: document.getElementById("completedRewards"),
+      completedResources: document.getElementById("completedResources")
+    };
+
+    const translations = {
+      en: {
+        dir: "ltr",
+        lang: "en",
+        eyebrow: "Rise of Kingdoms Field Tool",
+        title: "Action Points Calculator",
+        subtitle: "Plan Barbarian Fort rallies by account recharge speed, Action Points capacity, fort cost, and march timing.",
+        language: "Language",
+        createdBy: "Created by Officer",
+        apCalculator: "AP Fort Calculator",
+        secondsPerPoint: "Seconds per 1 Action Point",
+        secondsHint: "Example: 24 seconds = +1 Action Point every 24 seconds.",
+        maxAp: "Maximum Action Points",
+        maxApHint: "Your account's Action Points storage limit.",
+        fortCost: "Action Points Cost per Fort",
+        minutesPerFort: "Minutes per Fort",
+        minutesHint: "Use 6.5 if each fort takes around 6-7 minutes.",
+        apResults: "AP Results",
+        apPerDay: "Action Points per day",
+        fortsPerDay: "Forts per day",
+        fillTime: "Time to fill limit",
+        fortsFromMax: "Full forts from max",
+        guaranteedRewards: "Guaranteed Rewards",
+        dailyChests: "Daily Level 2 Resource Chests",
+        dailySpeedups: "Daily Speedups",
+        maxChests: "From Max Level 2 Resource Chests",
+        maxSpeedups: "From Max Speedups",
+        dailyResources: "Daily Balanced Resource Estimate",
+        maxResources: "From Max Balanced Resource Estimate",
+        completedCalculator: "Completed Forts Calculator",
+        completedForts: "Forts Completed",
+        completedHint: "Enter how many forts a member completed. Minimum daily requirement is 15 forts.",
+        requirementStatus: "Requirement Status",
+        apUsed: "Action Points Used",
+        expectedRewards: "Expected Rewards",
+        balancedResources: "Balanced Resource Estimate",
+        chests: "chests",
+        speedups: "speedups",
+        fortUnit: "forts",
+        remaining: "remaining",
+        requirementMet: "requirement met",
+        summary: (pointsPerHour, fortsFromMax, maxRemainder, session, minutesPerFort) => `Recharge gives <b>${pointsPerHour}</b> Action Points per hour. Starting from the limit gives <b>${fortsFromMax}</b> full forts, leaves <b>${maxRemainder}</b> Action Points, and takes about <b>${session}</b> at ${minutesPerFort} minutes per fort.`,
+        resources: (food, wood, stone, gold) => `Food ${food} | Wood ${wood} | Stone ${stone} | Gold ${gold}`
+      },
+      ar: {
+        dir: "rtl",
+        lang: "ar",
+        eyebrow: "أداة ميدانية للعبة Rise of Kingdoms",
+        title: "حاسبة نقاط النشاط",
+        subtitle: "احسب حصون البربر حسب سرعة شحن نقاط النشاط، الحد الأقصى، تكلفة الحصن، ووقت التنفيذ.",
+        language: "اللغة",
+        createdBy: "صنع بواسطة الضابط",
+        apCalculator: "حاسبة نقاط النشاط للحصون",
+        secondsPerPoint: "الثواني لكل نقطة نشاط",
+        secondsHint: "مثال: 24 ثانية = نقطة نشاط واحدة كل 24 ثانية.",
+        maxAp: "الحد الأقصى لنقاط النشاط",
+        maxApHint: "الحد الأقصى لتخزين نقاط النشاط في حسابك.",
+        fortCost: "تكلفة الحصن من نقاط النشاط",
+        minutesPerFort: "الدقائق لكل حصن",
+        minutesHint: "استخدم 6.5 إذا كان الحصن يستغرق تقريبًا 6-7 دقائق.",
+        apResults: "نتائج نقاط النشاط",
+        apPerDay: "نقاط النشاط يوميًا",
+        fortsPerDay: "الحصون يوميًا",
+        fillTime: "وقت الامتلاء",
+        fortsFromMax: "حصون من الحد الأقصى",
+        guaranteedRewards: "الجوائز المحتمة",
+        dailyChests: "صناديق الموارد اليومية مستوى 2",
+        dailySpeedups: "التسريعات اليومية",
+        maxChests: "صناديق الموارد من الحد الأقصى",
+        maxSpeedups: "تسريعات من الحد الأقصى",
+        dailyResources: "تقدير الموارد اليومي المتوازن",
+        maxResources: "تقدير الموارد المتوازن من الحد الأقصى",
+        completedCalculator: "حاسبة الحصون المضروبة",
+        completedForts: "عدد الحصون المضروبة",
+        completedHint: "أدخل عدد الحصون التي ضربها العضو. الحد الأدنى اليومي هو 15 حصنًا.",
+        requirementStatus: "حالة المتطلب",
+        apUsed: "نقاط النشاط المستخدمة",
+        expectedRewards: "الجوائز المتوقعة",
+        balancedResources: "تقدير الموارد المتوازن",
+        chests: "صندوق",
+        speedups: "تسريع",
+        fortUnit: "حصن",
+        remaining: "متبقي",
+        requirementMet: "تم تحقيق المتطلب",
+        summary: (pointsPerHour, fortsFromMax, maxRemainder, session, minutesPerFort) => `الشحن يعطي <b>${pointsPerHour}</b> نقطة نشاط في الساعة. عند البدء من الحد الأقصى يمكنك ضرب <b>${fortsFromMax}</b> حصون كاملة، ويتبقى <b>${maxRemainder}</b> نقطة نشاط، ويستغرق ذلك تقريبًا <b>${session}</b> عند ${minutesPerFort} دقيقة لكل حصن.`,
+        resources: (food, wood, stone, gold) => `طعام ${food} | خشب ${wood} | حجر ${stone} | ذهب ${gold}`
+      }
+    };
+
+    const extraTranslations = {
+      es: {
+        lang: "es", title: "Calculadora de Puntos de Acción", language: "Idioma", createdBy: "Creado por el oficial", apCalculator: "Calculadora de PA para fuertes", secondsPerPoint: "Segundos por 1 Punto de Acción", secondsHint: "Ejemplo: 24 segundos = +1 Punto de Acción cada 24 segundos.", maxAp: "Máximo de Puntos de Acción", maxApHint: "Límite de Puntos de Acción de tu cuenta.", fortCost: "Costo de PA por fuerte", minutesPerFort: "Minutos por fuerte", minutesHint: "Usa 6.5 si cada fuerte tarda 6-7 minutos.", apResults: "Resultados de PA", apPerDay: "Puntos de Acción por día", fortsPerDay: "Fuertes por día", fillTime: "Tiempo para llenar", fortsFromMax: "Fuertes desde el máximo", guaranteedRewards: "Recompensas garantizadas", completedCalculator: "Calculadora de fuertes completados", completedForts: "Fuertes completados", requirementStatus: "Estado del requisito", apUsed: "Puntos de Acción usados", expectedRewards: "Recompensas esperadas", balancedResources: "Estimación equilibrada de recursos", fortsUnit: "fuertes", chests: "cofres", speedups: "aceleradores", remaining: "restantes", requirementMet: "requisito cumplido", resources: (food, wood, stone, gold) => `Comida ${food} | Madera ${wood} | Piedra ${stone} | Oro ${gold}`
+      },
+      pt: {
+        lang: "pt", title: "Calculadora de Pontos de Ação", language: "Idioma", createdBy: "Criado pelo oficial", apCalculator: "Calculadora de PA para fortes", secondsPerPoint: "Segundos por 1 Ponto de Ação", secondsHint: "Exemplo: 24 segundos = +1 Ponto de Ação a cada 24 segundos.", maxAp: "Máximo de Pontos de Ação", maxApHint: "Limite de Pontos de Ação da sua conta.", fortCost: "Custo de PA por forte", minutesPerFort: "Minutos por forte", apResults: "Resultados de PA", apPerDay: "Pontos de Ação por dia", fortsPerDay: "Fortes por dia", fillTime: "Tempo para encher", fortsFromMax: "Fortes a partir do máximo", guaranteedRewards: "Recompensas garantidas", completedCalculator: "Calculadora de fortes concluídos", completedForts: "Fortes concluídos", requirementStatus: "Status do requisito", apUsed: "Pontos de Ação usados", expectedRewards: "Recompensas esperadas", balancedResources: "Estimativa equilibrada de recursos", fortsUnit: "fortes", chests: "baús", speedups: "aceleradores", remaining: "restantes", requirementMet: "requisito cumprido", resources: (food, wood, stone, gold) => `Comida ${food} | Madeira ${wood} | Pedra ${stone} | Ouro ${gold}`
+      },
+      fr: {
+        lang: "fr", title: "Calculateur de Points d'action", language: "Langue", createdBy: "Créé par l'officier", apCalculator: "Calculateur de PA pour forts", secondsPerPoint: "Secondes par 1 Point d'action", maxAp: "Points d'action maximum", fortCost: "Coût en PA par fort", minutesPerFort: "Minutes par fort", apResults: "Résultats des PA", apPerDay: "Points d'action par jour", fortsPerDay: "Forts par jour", fillTime: "Temps de recharge complet", fortsFromMax: "Forts depuis le maximum", guaranteedRewards: "Récompenses garanties", completedCalculator: "Calculateur de forts terminés", completedForts: "Forts terminés", requirementStatus: "Statut de l'exigence", apUsed: "Points d'action utilisés", expectedRewards: "Récompenses prévues", balancedResources: "Estimation équilibrée des ressources", fortsUnit: "forts", chests: "coffres", speedups: "accélérations", remaining: "restants", requirementMet: "exigence atteinte", resources: (food, wood, stone, gold) => `Nourriture ${food} | Bois ${wood} | Pierre ${stone} | Or ${gold}`
+      },
+      de: {
+        lang: "de", title: "Aktionspunkte-Rechner", language: "Sprache", createdBy: "Erstellt von Offizier", apCalculator: "AP-Fort-Rechner", secondsPerPoint: "Sekunden pro 1 Aktionspunkt", maxAp: "Maximale Aktionspunkte", fortCost: "AP-Kosten pro Fort", minutesPerFort: "Minuten pro Fort", apResults: "AP-Ergebnisse", apPerDay: "Aktionspunkte pro Tag", fortsPerDay: "Forts pro Tag", fillTime: "Zeit bis voll", fortsFromMax: "Forts ab Maximum", guaranteedRewards: "Garantierte Belohnungen", completedCalculator: "Rechner für erledigte Forts", completedForts: "Erledigte Forts", requirementStatus: "Anforderungsstatus", apUsed: "Verwendete Aktionspunkte", expectedRewards: "Erwartete Belohnungen", balancedResources: "Ausgewogene Ressourcenschätzung", fortsUnit: "Forts", chests: "Truhen", speedups: "Beschleunigungen", remaining: "übrig", requirementMet: "Anforderung erfüllt", resources: (food, wood, stone, gold) => `Nahrung ${food} | Holz ${wood} | Stein ${stone} | Gold ${gold}`
+      },
+      tr: {
+        lang: "tr", title: "Eylem Puanı Hesaplayıcı", language: "Dil", createdBy: "Subay tarafından yapıldı", apCalculator: "Kale AP Hesaplayıcı", secondsPerPoint: "1 Eylem Puanı için saniye", maxAp: "Maksimum Eylem Puanı", fortCost: "Kale başına AP maliyeti", minutesPerFort: "Kale başına dakika", apResults: "AP Sonuçları", apPerDay: "Günlük Eylem Puanı", fortsPerDay: "Günlük kaleler", fillTime: "Dolma süresi", fortsFromMax: "Maksimumdan kaleler", guaranteedRewards: "Garantili ödüller", completedCalculator: "Vurulan Kale Hesaplayıcı", completedForts: "Vurulan kaleler", requirementStatus: "Gereksinim durumu", apUsed: "Kullanılan AP", expectedRewards: "Beklenen ödüller", balancedResources: "Dengeli kaynak tahmini", fortsUnit: "kale", chests: "sandık", speedups: "hızlandırma", remaining: "kaldı", requirementMet: "gereksinim tamamlandı", resources: (food, wood, stone, gold) => `Yiyecek ${food} | Odun ${wood} | Taş ${stone} | Altın ${gold}`
+      },
+      ru: {
+        lang: "ru", title: "Калькулятор очков действия", language: "Язык", createdBy: "Создано офицером", apCalculator: "Калькулятор ОД для фортов", secondsPerPoint: "Секунд за 1 очко действия", maxAp: "Максимум очков действия", fortCost: "Стоимость форта в ОД", minutesPerFort: "Минут на форт", apResults: "Результаты ОД", apPerDay: "Очков действия в день", fortsPerDay: "Фортов в день", fillTime: "Время до заполнения", fortsFromMax: "Фортов с максимума", guaranteedRewards: "Гарантированные награды", completedCalculator: "Калькулятор пройденных фортов", completedForts: "Пройдено фортов", requirementStatus: "Статус требования", apUsed: "Использовано ОД", expectedRewards: "Ожидаемые награды", balancedResources: "Средняя оценка ресурсов", fortsUnit: "фортов", chests: "сундуков", speedups: "ускорений", remaining: "осталось", requirementMet: "требование выполнено", resources: (food, wood, stone, gold) => `Еда ${food} | Дерево ${wood} | Камень ${stone} | Золото ${gold}`
+      },
+      id: {
+        lang: "id", title: "Kalkulator Poin Aksi", language: "Bahasa", createdBy: "Dibuat oleh Officer", apCalculator: "Kalkulator AP Benteng", secondsPerPoint: "Detik per 1 Poin Aksi", maxAp: "Maksimum Poin Aksi", fortCost: "Biaya AP per benteng", minutesPerFort: "Menit per benteng", apResults: "Hasil AP", apPerDay: "Poin Aksi per hari", fortsPerDay: "Benteng per hari", fillTime: "Waktu penuh", fortsFromMax: "Benteng dari maksimum", guaranteedRewards: "Hadiah pasti", completedCalculator: "Kalkulator benteng selesai", completedForts: "Benteng selesai", requirementStatus: "Status syarat", apUsed: "AP digunakan", expectedRewards: "Perkiraan hadiah", balancedResources: "Perkiraan sumber daya seimbang", fortsUnit: "benteng", chests: "peti", speedups: "speedup", remaining: "tersisa", requirementMet: "syarat terpenuhi", resources: (food, wood, stone, gold) => `Makanan ${food} | Kayu ${wood} | Batu ${stone} | Emas ${gold}`
+      },
+      ms: {
+        lang: "ms", title: "Kalkulator Mata Tindakan", language: "Bahasa", createdBy: "Dibuat oleh Pegawai", apCalculator: "Kalkulator AP Kubu", secondsPerPoint: "Saat bagi 1 Mata Tindakan", maxAp: "Mata Tindakan maksimum", fortCost: "Kos AP setiap kubu", minutesPerFort: "Minit setiap kubu", apResults: "Keputusan AP", apPerDay: "Mata Tindakan sehari", fortsPerDay: "Kubu sehari", fillTime: "Masa penuh", fortsFromMax: "Kubu dari maksimum", guaranteedRewards: "Ganjaran terjamin", completedCalculator: "Kalkulator kubu selesai", completedForts: "Kubu selesai", requirementStatus: "Status syarat", apUsed: "AP digunakan", expectedRewards: "Ganjaran dijangka", balancedResources: "Anggaran sumber seimbang", fortsUnit: "kubu", chests: "peti", speedups: "pecutan", remaining: "berbaki", requirementMet: "syarat dipenuhi", resources: (food, wood, stone, gold) => `Makanan ${food} | Kayu ${wood} | Batu ${stone} | Emas ${gold}`
+      },
+      vi: {
+        lang: "vi", title: "Máy tính Điểm Hành động", language: "Ngôn ngữ", createdBy: "Tạo bởi Sĩ quan", apCalculator: "Máy tính AP pháo đài", secondsPerPoint: "Giây cho 1 Điểm Hành động", maxAp: "Điểm Hành động tối đa", fortCost: "Chi phí AP mỗi pháo đài", minutesPerFort: "Phút mỗi pháo đài", apResults: "Kết quả AP", apPerDay: "Điểm Hành động mỗi ngày", fortsPerDay: "Pháo đài mỗi ngày", fillTime: "Thời gian đầy", fortsFromMax: "Pháo đài từ tối đa", guaranteedRewards: "Phần thưởng chắc chắn", completedCalculator: "Máy tính pháo đài đã đánh", completedForts: "Pháo đài đã đánh", requirementStatus: "Trạng thái yêu cầu", apUsed: "AP đã dùng", expectedRewards: "Phần thưởng dự kiến", balancedResources: "Ước tính tài nguyên cân bằng", fortsUnit: "pháo đài", chests: "rương", speedups: "tăng tốc", remaining: "còn lại", requirementMet: "đã đạt yêu cầu", resources: (food, wood, stone, gold) => `Thức ăn ${food} | Gỗ ${wood} | Đá ${stone} | Vàng ${gold}`
+      },
+      th: {
+        lang: "th", title: "เครื่องคำนวณแต้มแอ็กชัน", language: "ภาษา", createdBy: "สร้างโดยเจ้าหน้าที่", apCalculator: "คำนวณ AP ป้อม", secondsPerPoint: "วินาทีต่อ 1 แต้มแอ็กชัน", maxAp: "แต้มแอ็กชันสูงสุด", fortCost: "ค่า AP ต่อป้อม", minutesPerFort: "นาทีต่อป้อม", apResults: "ผลลัพธ์ AP", apPerDay: "แต้มแอ็กชันต่อวัน", fortsPerDay: "ป้อมต่อวัน", fillTime: "เวลาจนเต็ม", fortsFromMax: "ป้อมจากค่าสูงสุด", guaranteedRewards: "รางวัลแน่นอน", completedCalculator: "คำนวณป้อมที่ตีแล้ว", completedForts: "ป้อมที่ตีแล้ว", requirementStatus: "สถานะข้อกำหนด", apUsed: "AP ที่ใช้", expectedRewards: "รางวัลคาดการณ์", balancedResources: "ประมาณทรัพยากรสมดุล", fortsUnit: "ป้อม", chests: "หีบ", speedups: "เร่งเวลา", remaining: "เหลือ", requirementMet: "ผ่านข้อกำหนด", resources: (food, wood, stone, gold) => `อาหาร ${food} | ไม้ ${wood} | หิน ${stone} | ทอง ${gold}`
+      },
+      ja: {
+        lang: "ja", title: "行動力計算機", language: "言語", createdBy: "作成者: オフィサー", apCalculator: "砦AP計算機", secondsPerPoint: "行動力1ごとの秒数", maxAp: "最大行動力", fortCost: "砦1回のAPコスト", minutesPerFort: "砦1回の分数", apResults: "AP結果", apPerDay: "1日の行動力", fortsPerDay: "1日の砦数", fillTime: "満タンまでの時間", fortsFromMax: "最大APからの砦数", guaranteedRewards: "確定報酬", completedCalculator: "討伐済み砦計算機", completedForts: "討伐済み砦", requirementStatus: "要件状況", apUsed: "使用AP", expectedRewards: "予想報酬", balancedResources: "平均資源見積もり", fortsUnit: "砦", chests: "箱", speedups: "加速", remaining: "残り", requirementMet: "要件達成", resources: (food, wood, stone, gold) => `食料 ${food} | 木材 ${wood} | 石材 ${stone} | 金貨 ${gold}`
+      },
+      ko: {
+        lang: "ko", title: "행동력 계산기", language: "언어", createdBy: "제작: 장교", apCalculator: "요새 AP 계산기", secondsPerPoint: "행동력 1당 초", maxAp: "최대 행동력", fortCost: "요새당 AP 비용", minutesPerFort: "요새당 분", apResults: "AP 결과", apPerDay: "일일 행동력", fortsPerDay: "일일 요새", fillTime: "가득 차는 시간", fortsFromMax: "최대치 기준 요새", guaranteedRewards: "확정 보상", completedCalculator: "완료 요새 계산기", completedForts: "완료한 요새", requirementStatus: "요구 상태", apUsed: "사용 AP", expectedRewards: "예상 보상", balancedResources: "균등 자원 예상", fortsUnit: "요새", chests: "상자", speedups: "가속", remaining: "남음", requirementMet: "요구 달성", resources: (food, wood, stone, gold) => `식량 ${food} | 목재 ${wood} | 석재 ${stone} | 금화 ${gold}`
+      },
+      "zh-CN": {
+        lang: "zh-CN", title: "行动力计算器", language: "语言", createdBy: "由官员制作", apCalculator: "堡垒行动力计算器", secondsPerPoint: "每 1 行动力所需秒数", maxAp: "最大行动力", fortCost: "每个堡垒行动力消耗", minutesPerFort: "每个堡垒分钟数", apResults: "行动力结果", apPerDay: "每日行动力", fortsPerDay: "每日堡垒", fillTime: "回满时间", fortsFromMax: "满行动力可打堡垒", guaranteedRewards: "必得奖励", completedCalculator: "已打堡垒计算器", completedForts: "已打堡垒", requirementStatus: "要求状态", apUsed: "已用行动力", expectedRewards: "预计奖励", balancedResources: "平均资源估算", fortsUnit: "堡垒", chests: "箱", speedups: "加速", remaining: "剩余", requirementMet: "已达成要求", resources: (food, wood, stone, gold) => `食物 ${food} | 木材 ${wood} | 石头 ${stone} | 金币 ${gold}`
+      },
+      "zh-TW": {
+        lang: "zh-TW", title: "行動力計算器", language: "語言", createdBy: "由官員製作", apCalculator: "堡壘行動力計算器", secondsPerPoint: "每 1 行動力所需秒數", maxAp: "最大行動力", fortCost: "每個堡壘行動力消耗", minutesPerFort: "每個堡壘分鐘數", apResults: "行動力結果", apPerDay: "每日行動力", fortsPerDay: "每日堡壘", fillTime: "回滿時間", fortsFromMax: "滿行動力可打堡壘", guaranteedRewards: "必得獎勵", completedCalculator: "已打堡壘計算器", completedForts: "已打堡壘", requirementStatus: "要求狀態", apUsed: "已用行動力", expectedRewards: "預計獎勵", balancedResources: "平均資源估算", fortsUnit: "堡壘", chests: "箱", speedups: "加速", remaining: "剩餘", requirementMet: "已達成要求", resources: (food, wood, stone, gold) => `食物 ${food} | 木材 ${wood} | 石頭 ${stone} | 金幣 ${gold}`
+      },
+      it: {
+        lang: "it", title: "Calcolatore Punti Azione", language: "Lingua", createdBy: "Creato dall'ufficiale", apCalculator: "Calcolatore PA forti", secondsPerPoint: "Secondi per 1 Punto Azione", maxAp: "Punti Azione massimi", fortCost: "Costo PA per forte", minutesPerFort: "Minuti per forte", apResults: "Risultati PA", apPerDay: "Punti Azione al giorno", fortsPerDay: "Forti al giorno", fillTime: "Tempo per riempire", fortsFromMax: "Forti dal massimo", guaranteedRewards: "Ricompense garantite", completedCalculator: "Calcolatore forti completati", completedForts: "Forti completati", requirementStatus: "Stato requisito", apUsed: "Punti Azione usati", expectedRewards: "Ricompense previste", balancedResources: "Stima risorse bilanciata", fortsUnit: "forti", chests: "forzieri", speedups: "accelerazioni", remaining: "rimanenti", requirementMet: "requisito raggiunto", resources: (food, wood, stone, gold) => `Cibo ${food} | Legno ${wood} | Pietra ${stone} | Oro ${gold}`
+      },
+      pl: {
+        lang: "pl", title: "Kalkulator Punktów Akcji", language: "Język", createdBy: "Utworzone przez oficera", apCalculator: "Kalkulator PA fortów", secondsPerPoint: "Sekundy na 1 Punkt Akcji", maxAp: "Maksymalne Punkty Akcji", fortCost: "Koszt PA za fort", minutesPerFort: "Minuty na fort", apResults: "Wyniki PA", apPerDay: "Punkty Akcji dziennie", fortsPerDay: "Forty dziennie", fillTime: "Czas do pełna", fortsFromMax: "Forty z maksimum", guaranteedRewards: "Gwarantowane nagrody", completedCalculator: "Kalkulator ukończonych fortów", completedForts: "Ukończone forty", requirementStatus: "Status wymagania", apUsed: "Zużyte PA", expectedRewards: "Oczekiwane nagrody", balancedResources: "Zrównoważony szacunek zasobów", fortsUnit: "fortów", chests: "skrzyń", speedups: "przyspieszeń", remaining: "pozostało", requirementMet: "wymaganie spełnione", resources: (food, wood, stone, gold) => `Żywność ${food} | Drewno ${wood} | Kamień ${stone} | Złoto ${gold}`
+      }
+    };
+
+    Object.entries(extraTranslations).forEach(([key, value]) => {
+      translations[key] = { ...translations.en, ...value };
+    });
+
+    function currentLocale() {
+      return translations[fields.languageSelect.value] || translations.en;
+    }
+
+    function applyLanguage() {
+      const locale = currentLocale();
+      document.documentElement.lang = locale.lang;
+      document.documentElement.dir = locale.dir;
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = locale[element.dataset.i18n];
+      });
+      calculate();
+    }
+
+    function numberValue(input, fallback) {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value > 0 ? value : fallback;
+    }
+
+    function zeroOrNumberValue(input) {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+
+    function formatNumber(value, digits = 0) {
+      return value.toLocaleString(currentLocale().lang === "ar" ? "ar" : "en-US", {
+        maximumFractionDigits: digits
+      });
+    }
+
+    function formatDuration(totalMinutes) {
+      const locale = currentLocale();
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = Math.round(totalMinutes % 60);
+      const hourLabel = locale.lang === "ar" ? "س" : "h";
+      const minuteLabel = locale.lang === "ar" ? "د" : "m";
+
+      if (hours <= 0) {
+        return `${formatNumber(minutes)}${minuteLabel}`;
+      }
+
+      return minutes > 0
+        ? `${formatNumber(hours)}${hourLabel} ${formatNumber(minutes)}${minuteLabel}`
+        : `${formatNumber(hours)}${hourLabel}`;
+    }
+
+    function rangeText(min, max, suffix = "") {
+      return `${formatNumber(min)}-${formatNumber(max)}${suffix}`;
+    }
+
+    function compactResource(value) {
+      if (value >= 1000000) {
+        return `${formatNumber(value / 1000000, 2)}M`;
+      }
+
+      if (value >= 1000) {
+        return `${formatNumber(value / 1000, 1)}K`;
+      }
+
+      return formatNumber(value);
+    }
+
+    function compactRange(min, max) {
+      return `${compactResource(min)}-${compactResource(max)}`;
+    }
+
+    function balancedResources(chestMin, chestMax) {
+      const shareMin = chestMin / 4;
+      const shareMax = chestMax / 4;
+
+      return {
+        food: [shareMin * 10000, shareMax * 10000],
+        wood: [shareMin * 10000, shareMax * 10000],
+        stone: [shareMin * 7500, shareMax * 7500],
+        gold: [shareMin * 5000, shareMax * 5000]
+      };
+    }
+
+    function resourceEstimateText(resources) {
+      return `<color=#1B8A3A>Food ${compactRange(...resources.food)}</color>          <color=#4B5563>Stone ${compactRange(...resources.stone)}</color>
+<color=#7A3E12>Wood ${compactRange(...resources.wood)}</color>          <color=#B77900>Gold ${compactRange(...resources.gold)}</color>`;
+    }
+
+    function plainResourceEstimateText(resources) {
+      const locale = currentLocale();
+      return locale.resources(
+        compactRange(...resources.food),
+        compactRange(...resources.wood),
+        compactRange(...resources.stone),
+        compactRange(...resources.gold)
+      );
+    }
+
+    function calculate() {
+      const locale = currentLocale();
+      const secondsPerPoint = zeroOrNumberValue(fields.secondsPerPoint);
+      const maxWarPoints = zeroOrNumberValue(fields.maxWarPoints);
+      const fortCost = zeroOrNumberValue(fields.fortCost);
+      const minutesPerFort = zeroOrNumberValue(fields.minutesPerFort);
+      const completedForts = Math.floor(zeroOrNumberValue(fields.completedForts));
+
+      const pointsPerHour = secondsPerPoint > 0 ? 3600 / secondsPerPoint : 0;
+      const pointsPerDay = secondsPerPoint > 0 ? 86400 / secondsPerPoint : 0;
+      const fortsPerDay = fortCost > 0 ? Math.floor(pointsPerDay / fortCost) : 0;
+      const dailyRemainder = fortCost > 0 ? pointsPerDay % fortCost : 0;
+      const dailyActionPointsUsed = fortsPerDay * fortCost;
+      const fillMinutes = (maxWarPoints * secondsPerPoint) / 60;
+      const fortsFromMax = fortCost > 0 ? Math.floor(maxWarPoints / fortCost) : 0;
+      const maxRemainder = fortCost > 0 ? maxWarPoints % fortCost : 0;
+      const sessionMinutes = fortsFromMax * minutesPerFort;
+      const dailyChestMin = fortsPerDay * 60;
+      const dailyChestMax = fortsPerDay * 70;
+      const maxChestMin = fortsFromMax * 60;
+      const maxChestMax = fortsFromMax * 70;
+      const dailySpeedupMin = fortsPerDay * 7;
+      const dailySpeedupMax = fortsPerDay * 10;
+      const maxSpeedupMin = fortsFromMax * 7;
+      const maxSpeedupMax = fortsFromMax * 10;
+      const dailySpeedMinutesMin = dailySpeedupMin * 5;
+      const dailySpeedMinutesMax = dailySpeedupMax * 5;
+      const maxSpeedMinutesMin = maxSpeedupMin * 5;
+      const maxSpeedMinutesMax = maxSpeedupMax * 5;
+      const dailyResources = balancedResources(dailyChestMin, dailyChestMax);
+      const maxResources = balancedResources(maxChestMin, maxChestMax);
+      const completedActionPoints = completedForts * fortCost;
+      const completedChestMin = completedForts * 60;
+      const completedChestMax = completedForts * 70;
+      const completedSpeedupMin = completedForts * 7;
+      const completedSpeedupMax = completedForts * 10;
+      const completedSpeedMinutesMin = completedSpeedupMin * 5;
+      const completedSpeedMinutesMax = completedSpeedupMax * 5;
+      const completedResources = balancedResources(completedChestMin, completedChestMax);
+      const minimumForts = 15;
+      const minimumActionPoints = minimumForts * fortCost;
+      const minimumChestMin = minimumForts * 60;
+      const minimumChestMax = minimumForts * 70;
+      const minimumSpeedupMin = minimumForts * 7;
+      const minimumSpeedupMax = minimumForts * 10;
+      const minimumSpeedMinutesMin = minimumSpeedupMin * 5;
+      const minimumSpeedMinutesMax = minimumSpeedupMax * 5;
+      const minimumResources = balancedResources(minimumChestMin, minimumChestMax);
+      const minimumRequirementText = "";
+
+      output.pointsPerDay.textContent = formatNumber(pointsPerDay, 1);
+      output.fortsPerDay.textContent = formatNumber(fortsPerDay);
+      output.fillTime.textContent = formatDuration(fillMinutes);
+      output.fortsFromMax.textContent = formatNumber(fortsFromMax);
+      output.dailyChests.textContent = `${rangeText(dailyChestMin, dailyChestMax)} ${locale.chests}`;
+      output.dailySpeedups.textContent = `${rangeText(dailySpeedupMin, dailySpeedupMax)} ${locale.speedups} (${formatDuration(dailySpeedMinutesMin)}-${formatDuration(dailySpeedMinutesMax)})`;
+      output.maxChests.textContent = `${rangeText(maxChestMin, maxChestMax)} ${locale.chests}`;
+      output.maxSpeedups.textContent = `${rangeText(maxSpeedupMin, maxSpeedupMax)} ${locale.speedups} (${formatDuration(maxSpeedMinutesMin)}-${formatDuration(maxSpeedMinutesMax)})`;
+      output.dailyResources.textContent = plainResourceEstimateText(dailyResources);
+      output.maxResources.textContent = plainResourceEstimateText(maxResources);
+      const fortsRemaining = Math.max(15 - completedForts, 0);
+      const fortUnit = locale.fortsUnit || locale.fortUnit || translations.en.fortUnit;
+      output.requirementStatus.textContent = fortsRemaining > 0
+        ? `${formatNumber(completedForts)} / 15 ${fortUnit}, ${formatNumber(fortsRemaining)} ${locale.remaining}`
+        : `${formatNumber(completedForts)} / 15 ${fortUnit}, ${locale.requirementMet}`;
+      output.completedActionPoints.textContent = `${formatNumber(completedActionPoints, 1)} AP`;
+      output.completedRewards.textContent = `${rangeText(completedChestMin, completedChestMax)} ${locale.chests}, ${rangeText(completedSpeedupMin, completedSpeedupMax)} ${locale.speedups} (${formatDuration(completedSpeedMinutesMin)}-${formatDuration(completedSpeedMinutesMax)})`;
+      output.completedResources.textContent = plainResourceEstimateText(completedResources);
+
+      output.summary.innerHTML = locale.summary(
+        formatNumber(pointsPerHour, 1),
+        formatNumber(fortsFromMax),
+        formatNumber(maxRemainder, 1),
+        formatDuration(sessionMinutes),
+        formatNumber(minutesPerFort, 1)
+      );
+
+    }
+
+    Object.values(fields).forEach((field) => {
+      field.addEventListener("input", calculate);
+    });
+
+    fields.languageSelect.addEventListener("change", applyLanguage);
+    applyLanguage();
+  </script>
+</body>
+</html>
